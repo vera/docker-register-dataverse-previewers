@@ -50,7 +50,8 @@ The following environment variables are supported
   * `PREVIEWERS_PROVIDER_URL` - the url of the Dataverse Previewer
   * `INCLUDE_PREVIEWERS` - a comma-separted list of previewers to install. if left empty or not defined, then all previewers will be installed.
   * `EXCLUDE_PREVIEWERS` - a comma-spearted list of previewers to include from the install. Only applicable, if `INCLUDE_PREVIEWERS` is empty or not defined.
-  * `REMOVE_EXISTING` - 
+  * `REMOVE_EXISTING` - if set to `true`, all existing previewers will be removed before installing the new ones.
+  * `DATAVERSE_UNBLOCK_KEY` - the unblock key for dataverse admin APIs, if configured.
 
 
 ### Remove all previewers

@@ -3,22 +3,30 @@ import yaml
 import requests
 from jinja2 import Template
 
-def remove_all_previewer(dataverse_url):
+def remove_all_previewer(dataverse_url, unblock_key=None):
     url = f"{dataverse_url}/api/admin/externalTools"
 
-    response = requests.get(url)
+    headers = {}
+    if unblock_key:
+        headers["X-Dataverse-unblock-key"] = unblock_key
+
+    response = requests.get(url, headers=headers)
 
     if (response.status_code == 200):
         for tool in response.json()["data"]:
             if "preview" in tool["types"]:
                 print (f"deleting tool {tool['displayName']}")
-                response = requests.delete(url + "/" + str(tool["id"]))
+                response = requests.delete(url + "/" + str(tool["id"]), headers=headers)
                 print(response.json()["status"])
 
-def list_all_previewer(dataverse_url):
+def list_all_previewer(dataverse_url, unblock_key=None):
     url = f"{dataverse_url}/api/admin/externalTools"
 
-    response = requests.get(url)
+    headers = {}
+    if unblock_key:
+        headers["X-Dataverse-unblock-key"] = unblock_key
+
+    response = requests.get(url, headers=headers)
 
     click.echo(f"The following previewers are installed on {dataverse_url}:")
     click.echo("")            
@@ -39,7 +47,7 @@ def list_all_previewer(dataverse_url):
             # Print a descriptive error message
             print(f"HTTP error occurred: {e}")  # Example: HTTP error occurred: 404 Client Error: Not Found for url: ...
             
-def add_previewer(dataverse_url, provider_url, data):
+def add_previewer(dataverse_url, provider_url, data, unblock_key=None):
 
     # Data to send in JSON format
     payload_template = """
@@ -107,7 +115,12 @@ def add_previewer(dataverse_url, provider_url, data):
 
     # Send the POST request
     url = f"{dataverse_url}/api/admin/externalTools"
-    response = requests.post(url, json=payload_dict)
+
+    headers = {}
+    if unblock_key:
+        headers["X-Dataverse-unblock-key"] = unblock_key
+
+    response = requests.post(url, json=payload_dict, headers=headers)
 
     # Checking the response status and printing the response
     if response.status_code == 200:
@@ -125,36 +138,39 @@ def cli():
 
 @cli.command()
 @click.option("--dataverse-url", required=True, help="The url of the dataverse server.", default="http://localhost:8080")
+@click.option("--dataverse-unblock-key", help="The unblock key for dataverse admin APIs, if configured.")
 @click.option("--includes", callback=csv_option, help="a list of previewers to include.", default="")
 @click.option("--excludes", callback=csv_option, help="a list of previewers to exclude.", default="")
 @click.option("--provider-url", required=True, help="The url of the previewer provider service.", default="http://https://gdcc.github.io/dataverse-previewers")
 @click.option("--remove-existing", is_flag=True, help="remove all existing previewers from the dataverse server.", default=False)
-def deploy(dataverse_url, includes, excludes, provider_url, remove_existing):
+def deploy(dataverse_url, dataverse_unblock_key, includes, excludes, provider_url, remove_existing):
     """Deploys specific or all supported previewers on the Dataverse instance."""
 
     if remove_existing:
-        remove_all_previewer(dataverse_url)
+        remove_all_previewer(dataverse_url, dataverse_unblock_key)
 
     with open("./previewers.yaml", "r") as yaml_file:
         data = yaml.safe_load(yaml_file)
     
         for previewer in data["previewers"]:
             if (previewer in includes) or (not includes and previewer not in excludes):
-                add_previewer (dataverse_url, provider_url, data["previewers"][previewer])
+                add_previewer (dataverse_url, provider_url, data["previewers"][previewer], dataverse_unblock_key)
 
 @cli.command()
 @click.option("--dataverse-url", required=True, help="The url of the dataverse server.", default="http://localhost:8080")
-def remove(dataverse_url):
+@click.option("--dataverse-unblock-key", help="The unblock key for dataverse admin APIs, if configured.")
+def remove(dataverse_url, dataverse_unblock_key):
     """Removes all the previewers currently installed on the Dataverse instance."""
 
-    remove_all_previewer(dataverse_url)
+    remove_all_previewer(dataverse_url, dataverse_unblock_key)
 
 @cli.command()
 @click.option("--dataverse-url", required=True, help="The url of the dataverse server.", default="http://localhost:8080")
-def list(dataverse_url):
+@click.option("--dataverse-unblock-key", help="The unblock key for dataverse admin APIs, if configured.")
+def list(dataverse_url, dataverse_unblock_key):
     """List all the previewers currently installed on the Dataverse instance."""
 
-    list_all_previewer(dataverse_url)
+    list_all_previewer(dataverse_url, dataverse_unblock_key)
 
 
 @cli.command()

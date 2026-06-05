@@ -34,6 +34,10 @@ fi
 if [[ -v REMOVE_EXISTING ]] && [[ "${REMOVE_EXISTING,,}" == "true" ]]; then
     CMD+=" --remove-existing"
 fi
+# Check if DATAVERSE_UNBLOCK_KEY environment variable is set to value
+if [[ -v DATAVERSE_UNBLOCK_KEY ]] && [[ -n "${DATAVERSE_UNBLOCK_KEY}" ]]; then
+    CMD+=" --dataverse-unblock-key="${DATAVERSE_UNBLOCK_KEY}
+fi
 echo "$CMD"
 # Run the command with any additional arguments passed to the entrypoint
 $CMD
